@@ -1,0 +1,88 @@
+#ifndef CLOUD_SIM_H
+#define CLOUD_SIM_H
+
+// CPU volumetric cloud raymarcher, displayed via OpenGL texture.
+
+#include "SETTINGS.h"
+#include "NOISE.h"
+
+using namespace std;
+
+enum CloudType { CUMULUS = 0, CIRRUS = 1, STRATUS = 2 };
+
+class CloudSim {
+public:
+
+	CloudSim();
+	~CloudSim();
+
+	// initialization
+	void initRenderer();
+
+	// main loop
+	void compute();
+	void render();
+
+	// camera controls
+	void rotateCamLeft();
+	void rotateCamRight();
+	void rotateCamUp();
+	void rotateCamDown();
+	void zoomIn();
+	void zoomOut();
+
+	// cloud type
+	void setCloudType(CloudType type);
+
+private:
+	///////////////////////////////////////////////////////////////////////////
+	// CPU pixel buffer (RGB, unsigned byte)
+	///////////////////////////////////////////////////////////////////////////
+	std::vector<unsigned char> pixelBuffer;
+
+	///////////////////////////////////////////////////////////////////////////
+	// OpenGL texture for display
+	///////////////////////////////////////////////////////////////////////////
+	GLuint displayTexture;
+
+	///////////////////////////////////////////////////////////////////////////
+	// Camera (orbit model)
+	///////////////////////////////////////////////////////////////////////////
+	glm::vec3 camTarget;
+	float camTheta;   // horizontal angle (radians)
+	float camPhi;     // vertical angle (radians)
+	float camRadius;  // distance from target
+
+	glm::vec3 getCamPosition() const;
+	glm::mat4 getViewMatrix() const;
+
+	///////////////////////////////////////////////////////////////////////////
+	// Time
+	///////////////////////////////////////////////////////////////////////////
+	float elapsedTime;
+
+	///////////////////////////////////////////////////////////////////////////
+	// Lighting direction (set from camera each frame)
+	///////////////////////////////////////////////////////////////////////////
+	glm::vec3 sunDir;
+
+	///////////////////////////////////////////////////////////////////////////
+	// Cloud type
+	///////////////////////////////////////////////////////////////////////////
+	CloudType cloudType;
+	bool needsRecompute;
+
+	///////////////////////////////////////////////////////////////////////////
+	// Scene / raymarching -- dispatches by cloudType
+	///////////////////////////////////////////////////////////////////////////
+	float sceneDensity(const glm::vec3& p) const;
+	glm::vec4 raymarch(const glm::vec3& ro, const glm::vec3& rd) const;
+	glm::vec3 skyColor(const glm::vec3& rd) const;
+
+	// per-type density functions
+	float cumulusDensity(const glm::vec3& p) const;
+	float cirrusDensity(const glm::vec3& p) const;
+	float stratusDensity(const glm::vec3& p) const;
+};
+
+#endif
